@@ -2,6 +2,17 @@
 
 set -euo pipefail
 
+# Read interactive input even when executed via curl ... | bash
+prompt_read() {
+  local __var="$1"
+  local __prompt="$2"
+  if [ -r /dev/tty ]; then
+    read -r -p "$__prompt" "$__var" </dev/tty || { echo; exit 1; }
+  else
+    read -r -p "$__prompt" "$__var" || { echo; exit 1; }
+  fi
+}
+
 # Check if the active/parent shell is Zsh or Fish
 PARENT_SHELL="$(ps -o comm= -p "$PPID" 2>/dev/null || echo "")"
 if [[ "$PARENT_SHELL" == *"zsh"* || "$PARENT_SHELL" == *"fish"* ]] || [ -n "${ZSH_VERSION:-}" ] || [ -n "${FISH_VERSION:-}" ]; then
@@ -12,7 +23,7 @@ if [[ "$PARENT_SHELL" == *"zsh"* || "$PARENT_SHELL" == *"fish"* ]] || [ -n "${ZS
   echo "To switch to Bash, please run:"
   echo "  exec bash"
   echo
-  read -r -p "Would you like to exit now to switch to Bash? [Y/n]: " exit_for_bash
+  prompt_read exit_for_bash "Would you like to exit now to switch to Bash? [Y/n]: "
   if [[ ! "$exit_for_bash" =~ ^[Nn]$ ]]; then
     echo "Exiting. Please run 'exec bash' and then rerun the uninstaller."
     exit 0
@@ -21,8 +32,13 @@ if [[ "$PARENT_SHELL" == *"zsh"* || "$PARENT_SHELL" == *"fish"* ]] || [ -n "${ZS
 fi
 
 # Resolve DOTFILES_DIR
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "$SCRIPT_DIR/.zshrc" ] && [ -d "$SCRIPT_DIR/fish" ]; then
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+SCRIPT_DIR=""
+if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+fi
+
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/.zshrc" ] && [ -d "$SCRIPT_DIR/fish" ]; then
   DOTFILES_DIR="$SCRIPT_DIR"
 else
   DOTFILES_DIR="$HOME/arch-shell"
@@ -129,11 +145,15 @@ fi
 
 # 3. Ask to completely remove Oh My Zsh if it exists
 if [ -d "$HOME/.oh-my-zsh" ]; then
-  read -r -p "❓ Would you like to completely remove Oh My Zsh? [y/N]: " rm_omz
+  prompt_read rm_omz "❓ Would you like to completely remove Oh My Zsh? [y/N]: "
   if [[ "$rm_omz" =~ ^[Yy]$ ]]; then
     if [ -f "$HOME/.oh-my-zsh/tools/uninstall.sh" ]; then
       echo "Running Oh My Zsh uninstaller..."
-      sh "$HOME/.oh-my-zsh/tools/uninstall.sh"
+      if [ -r /dev/tty ]; then
+        sh "$HOME/.oh-my-zsh/tools/uninstall.sh" </dev/tty
+      else
+        sh "$HOME/.oh-my-zsh/tools/uninstall.sh"
+      fi
     else
       echo "Removing ~/.oh-my-zsh..."
       rm -rf "$HOME/.oh-my-zsh"
@@ -146,7 +166,7 @@ fi
 # 4. Ask to revert default shell to Bash if currently Zsh or Fish
 CURRENT_SHELL="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || echo "${SHELL:-}")"
 if [[ "$CURRENT_SHELL" == *"zsh"* || "$CURRENT_SHELL" == *"fish"* ]]; then
-  read -r -p "❓ Your default shell is currently $CURRENT_SHELL. Revert to Bash? [y/N]: " revert_shell
+  prompt_read revert_shell "❓ Your default shell is currently $CURRENT_SHELL. Revert to Bash? [y/N]: "
   if [[ "$revert_shell" =~ ^[Yy]$ ]]; then
     BASH_PATH="/bin/bash"
     if [ -f "/usr/bin/bash" ]; then
@@ -163,7 +183,7 @@ REAL_DOTFILES_DIR="$(cd "$DOTFILES_DIR" 2>/dev/null && pwd || true)"
 CURRENT_DIR="$(pwd)"
 
 if [ -d "$DOTFILES_DIR" ]; then
-  read -r -p "❓ Would you like to delete the cloned arch-shell repository at $DOTFILES_DIR? [y/N]: " rm_repo
+  prompt_read rm_repo "❓ Would you like to delete the cloned arch-shell repository at $DOTFILES_DIR? [y/N]: "
   if [[ "$rm_repo" =~ ^[Yy]$ ]]; then
     if [ "$CURRENT_DIR" = "$REAL_DOTFILES_DIR" ]; then
       echo "⚠️ You are currently running the uninstall script from inside $DOTFILES_DIR."

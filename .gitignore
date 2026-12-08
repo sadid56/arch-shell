@@ -1,2 +1,5 @@
 fish/fish_variables
 fish/functions/syscheck.fish
+.vscode/
+.idea/
+.DS_Store

@@ -1,87 +1,56 @@
+<div align="center">
+
 # ⚡ arch-shell
 
-> Modern, productive **Arch Linux-only** terminal setup. Choose between **Zsh** (Oh My Zsh + Powerlevel10k) or **Fish** (Starship + FZF), along with Neovim, Kitty, Fastfetch, Cava, Htop, Zoxide, and optional Tmux.
+**Modern, automated terminal & developer shell environment built exclusively for Arch Linux.**
 
-[![OS: Arch Linux](https://img.shields.io/badge/OS-Arch%20Linux-1793d1.svg?logo=arch-linux&logoColor=white)](https://archlinux.org/)
-[![Shell: Zsh](https://img.shields.io/badge/Shell-Zsh-blue.svg)](https://www.zsh.org/)
-[![Shell: Fish](https://img.shields.io/badge/Shell-Fish-green.svg)](https://fishshell.com/)
-[![Prompt: Starship](https://img.shields.io/badge/Prompt-Starship-dd0b78.svg)](https://starship.rs/)
-[![Neovim](https://img.shields.io/badge/Editor-Neovim-57a143.svg)](https://neovim.io/)
-[![Kitty](https://img.shields.io/badge/Terminal-Kitty-ff79c6.svg)](https://sw.kovidgoyal.net/kitty/)
+[![OS: Arch Linux](https://img.shields.io/badge/OS-Arch%20Linux-1793d1.svg?style=flat-square&logo=arch-linux&logoColor=white)](https://archlinux.org/)
+[![Shell: Zsh](https://img.shields.io/badge/Shell-Zsh-blue.svg?style=flat-square&logo=zsh&logoColor=white)](https://www.zsh.org/)
+[![Shell: Fish](https://img.shields.io/badge/Shell-Fish-4eaa25.svg?style=flat-square&logo=gnu-bash&logoColor=white)](https://fishshell.com/)
+[![Prompt: Starship](https://img.shields.io/badge/Prompt-Starship-dd0b78.svg?style=flat-square&logo=starship&logoColor=white)](https://starship.rs/)
+[![Editor: Neovim](https://img.shields.io/badge/Editor-Neovim-57a143.svg?style=flat-square&logo=neovim&logoColor=white)](https://neovim.io/)
+[![Terminal: Kitty](https://img.shields.io/badge/Terminal-Kitty-ff79c6.svg?style=flat-square)](https://sw.kovidgoyal.net/kitty/)
+[![Multiplexer: Tmux](https://img.shields.io/badge/Tmux-Optional-1bb91f.svg?style=flat-square&logo=tmux&logoColor=white)](https://github.com/tmux/tmux)
+
+</div>
 
 <p align="center">
   <img src="assets/theme.png" alt="Theme Screenshot" width="49%" />
   <img src="assets/image.png" alt="Setup Screenshot" width="49%" />
 </p>
 
----
-
-## 📝 About
-
-> **Arch Linux Only:** These dotfiles and installer are built **exclusively for Arch Linux** (and Arch-based systems using `pacman`). Other Linux distributions are not supported and `install.sh` will exit if run on a non-Arch OS.
-
-This repository includes:
-
-- Interactive shell choice during installation:
-  - **Zsh**: Oh My Zsh, Powerlevel10k theme, `zsh-autosuggestions`, `zsh-syntax-highlighting`, FZF key bindings, `zoxide`, `lsd` aliases, and productivity helpers (`mkcd`, `extract`, `fcd`, `fkill`, `fv`, `ports`, `myip`, Git/Docker aliases)
-  - **Fish**: Starship single-line prompt, Catppuccin syntax highlighting, FZF bindings, `zoxide`, and the same productivity functions/aliases
-- Modern **Kitty** terminal configuration (`kitty.conf` + `no-preference-theme.auto.conf`)
-- Productivity-focused **Neovim** configuration (LazyVim-based)
-- Fast system overview with **Fastfetch**
-- Terminal audio visualizer with **Cava** (`config`, shaders, and themes)
-- Custom **htop** system monitor layout (`htop/htoprc`)
-- Optional **Tmux** setup (`tmux/tmux.conf` with Catppuccin Mocha status bar, `Ctrl-a` prefix, vim navigation, and `wl-copy` support), prompted during install
-- Optional **`syscheck`** command: read-only Arch Linux system health overview (`scripts/syscheck.py`), installed into your chosen shell on request
+> [!IMPORTANT]
+> **Arch Linux Only:** `arch-shell` is strictly designed for **Arch Linux** (and Arch-based distributions using `pacman`). Non-Arch systems are detected and blocked automatically by `install.sh`.
 
 ---
 
-## ⚠️ Before You Start
+## ✨ Stack Overview
 
-**Important:** The installer backs up existing configuration files before creating symlinks:
-
-- Common configs:
-  ```bash
-  ~/.config/nvim      -> ~/.config/nvim.backup
-  ~/.config/kitty     -> ~/.config/kitty.backup
-  ~/.config/fastfetch -> ~/.config/fastfetch.backup
-  ~/.config/cava      -> ~/.config/cava.backup
-  ~/.config/htop      -> ~/.config/htop.backup
-  ```
-- Optional Tmux (if Tmux is selected):
-  ```bash
-  ~/.config/tmux      -> ~/.config/tmux.backup
-  ```
-- Zsh (if Zsh is selected):
-  ```bash
-  ~/.zshrc -> ~/.zshrc.backup
-  ```
-- Fish (if Fish is selected):
-  ```bash
-  ~/.config/fish          -> ~/.config/fish.backup
-  ~/.config/starship.toml -> ~/.config/starship.toml.backup
-  ```
-
-Make sure you don’t have unsaved changes in your configs before running the installer.
+| Component | Purpose | Managed Path |
+| :--- | :--- | :--- |
+| **Zsh** | Oh My Zsh, Powerlevel10k, autosuggestions, syntax highlighting, `lsd` | `~/.zshrc` |
+| **Fish** | Catppuccin palette, Starship prompt, FZF bindings, helper functions | `~/.config/fish` |
+| **Starship** | Minimal single-line prompt with language, Git, and runtime telemetry | `~/.config/starship.toml` |
+| **Kitty** | Translucent, blurred terminal with JetBrainsMono Nerd Font & theme | `~/.config/kitty` |
+| **Neovim** | LazyVim-based IDE configuration with LSP, Tailwind, and snippets | `~/.config/nvim` |
+| **Fastfetch** | Compact Arch system banner on shell startup | `~/.config/fastfetch` |
+| **Cava** | Terminal audio visualizer with custom shaders and themes | `~/.config/cava` |
+| **Htop** | Pre-configured system resource monitor layout | `~/.config/htop` |
+| **Tmux** *(optional)* | Catppuccin Mocha status bar, `Ctrl-a` prefix, vim navigation, `wl-copy` | `~/.config/tmux` |
+| **syscheck** *(optional)* | Read-only Arch Linux system health, package, and security audit | `~/.zsh_syscheck` / `syscheck.fish` |
 
 ---
 
-## 🛠️ Dependencies (Arch Linux Only)
+## 🚀 Quick Install
 
-No manual installation is required — `./install.sh` automatically detects missing packages and installs the common packages plus the packages for whichever shell you select (**Zsh** or **Fish**) via `pacman`.
+Run directly from GitHub Raw:
 
-For reference, the managed packages are:
+```bash
+curl -fsSL https://raw.githubusercontent.com/sadid56/arch-shell/main/install.sh | bash
+```
 
-- **Common packages:** `neovim`, `kitty`, `git`, `curl`, `wget`, `fzf`, `ripgrep`, `fd`, `unzip`, `gcc`, `lazygit`, `wl-clipboard`, `ttf-jetbrains-mono-nerd`, `nodejs`, `npm`, `fastfetch`, `cava`, `htop`, `zoxide`
-- **If using Zsh:** `zsh`, `lsd`
-- **If using Fish:** `fish`, `starship`
-- **If enabling `syscheck`:** `python`, `pacman-contrib`
-- **If enabling `tmux`:** `tmux`
-
----
-
-## 🚀 Installation
-
-### Step 1: Clone and Run Installer
+<details>
+<summary>Alternative: Manual clone &amp; install</summary>
 
 ```bash
 git clone https://github.com/sadid56/arch-shell.git ~/arch-shell
@@ -89,51 +58,72 @@ cd ~/arch-shell
 ./install.sh
 ```
 
-During installation, the script will:
+</details>
 
-1. Verify that the system is **Arch Linux** (exits immediately on non-Arch systems).
-2. Ask you to choose between **Zsh** or **Fish**, whether you want to install the optional **`syscheck`** Arch Linux health overview script, and whether you want to install and set up **`tmux`**.
-3. Automatically detect missing common packages, the selected shell's packages (`zsh` + `lsd` or `fish` + `starship`), and optional packages (`python` + `pacman-contrib` for `syscheck`, `tmux` if selected), installing them via `pacman`.
-4. Back up existing configs and symlink `nvim`, `kitty`, `fastfetch`, `cava`, `htop` (plus `tmux` if selected), and the chosen shell config (`.zshrc` or `fish` + `starship.toml`).
-5. Install the `syscheck` shell function into `~/.zsh_syscheck` (for Zsh) or `~/.config/fish/functions/syscheck.fish` (for Fish) if selected.
-6. For **Zsh**, install Oh My Zsh, `zsh-autosuggestions`, `zsh-syntax-highlighting`, and `powerlevel10k`.
-7. Set your selected shell (`zsh` or `fish`) as the default login shell.
+### What `install.sh` Does
 
-### Optional: Using `syscheck`
+1. **Verifies Arch Linux** — Exits immediately if `/etc/arch-release` / `pacman` is missing.
+2. **Clones or updates** `~/arch-shell` (if invoked via `curl | bash`).
+3. **Interactive choices:**
+   - Choose your primary shell: **Zsh** or **Fish**
+   - Opt in to **`syscheck`** (Arch Linux health overview)
+   - Opt in to **`tmux`** (terminal multiplexer config)
+4. **Auto-installs missing packages** — Checks each dependency with `pacman -Qi`, installs only missing packages via `sudo pacman -Syu --needed --noconfirm`, and refreshes the font cache (`fc-cache -f`).
+5. **Safely backs up existing configs** — Existing files/directories are moved to `*.backup` before symlinks are created (no silent overwrites).
+6. **Sets default shell** — Updates your login shell with `chsh` if it differs from your selection.
 
-If you opted in during `./install.sh`, run `syscheck` in your terminal for a read-only Arch Linux health report:
-
-```bash
-syscheck           # local system, storage, package, and security checks
-syscheck --online  # also check live updates, AUR/Flatpak, advisories, mirror, and Arch news
-syscheck --deep    # also verify all package-owned file paths on disk
-```
-
-### Step 2: Restart Terminal
-
-After installation completes, restart your terminal (or re-login) for the new shell and theme to take effect.
-
-### 🎨 Optional: Powerlevel10k Configuration (Zsh only)
-
-When you first start Zsh after installation, Powerlevel10k will guide you through a setup wizard for a personalized prompt.
+> [!NOTE]
+> After installation finishes, restart your terminal (or re-login) for the new shell and prompt to take effect. If you selected **Zsh**, Powerlevel10k will launch its first-time configuration wizard if `~/.p10k.zsh` does not already exist.
 
 ---
 
-## 🧹 Uninstallation
+## 📦 Managed Packages (Auto-Installed)
 
-To uninstall the configurations and revert changes:
+No manual package installation is required—`install.sh` installs only what is missing:
+
+| Scope | Arch Packages (`pacman`) |
+| :--- | :--- |
+| **Common** | `neovim`, `kitty`, `git`, `curl`, `wget`, `fzf`, `ripgrep`, `fd`, `unzip`, `gcc`, `lazygit`, `wl-clipboard`, `ttf-jetbrains-mono-nerd`, `nodejs`, `npm`, `fastfetch`, `cava`, `htop`, `zoxide` |
+| **Zsh** | `zsh`, `lsd` |
+| **Fish** | `fish`, `starship` |
+| **syscheck** *(optional)* | `python`, `pacman-contrib` |
+| **Tmux** *(optional)* | `tmux` |
+
+---
+
+## ⚡ Productivity Highlights
+
+- **Shared Zsh & Fish Helpers:** `mkcd`, `extract` (`.tar.*`, `.zip`, `.rar`, `.7z`, etc.), `gi` (gitignore generator), `ports`, `myip`, `fcd` (fuzzy `cd`), `fkill` (fuzzy process killer), `fv` (fuzzy open in `nvim`), plus Git (`g`, `gs`, `ga`, `gc`, `gp`, `gl`, `gd`) and Docker (`d`, `dc`, `dps`) aliases.
+- **Smart Navigation:** `zoxide` (`z <dir>`) and Catppuccin-styled `fzf` (`Ctrl+T`, `Ctrl+R`, `Alt+C`).
+- **Tmux Keybinds** *(when enabled)*: Prefix `Ctrl-a`, split `|` / `-`, navigate `h/j/k/l`, copy in Vi mode (`v` then `y` to `wl-copy`), reload with `r`.
+- **System Health Audit** *(when enabled)*:
+  ```bash
+  syscheck           # local hardware, storage, journal, package & security checks
+  syscheck --online  # also check live updates, AUR/Flatpak, CVEs, mirror & Arch news
+  syscheck --deep    # also verify all package-owned file paths on disk
+  ```
+
+---
+
+## 🧹 Uninstall
+
+> [!TIP]
+> If you are currently inside a Zsh or Fish session, switch to Bash first (`exec bash`) before running the uninstaller.
+
+Run directly from GitHub Raw:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sadid56/arch-shell/main/uninstall.sh | bash
+```
+
+<details>
+<summary>Alternative: Run locally from cloned repo</summary>
 
 ```bash
 cd ~/arch-shell
 ./uninstall.sh
 ```
 
-This script will:
+</details>
 
-- Remove configuration symlinks (plus any generated `syscheck` helper) and restore your `.backup` files (`~/.zshrc`, `~/.config/fish`, `~/.config/starship.toml`, `~/.config/nvim`, `~/.config/kitty`, `~/.config/fastfetch`, `~/.config/cava`, `~/.config/htop`, `~/.config/tmux`).
-- Clean up Zsh custom plugins and Powerlevel10k configuration/caches (if present).
-- Optionally remove Oh My Zsh (if present).
-- Optionally revert your default shell from Zsh or Fish back to Bash.
-- Optionally delete the cloned `~/arch-shell` repository.
-
-# Thanks For Explore Me 😍
+The uninstaller removes symlinks and optional `syscheck` helpers, restores any `*.backup` directories/files, optionally cleans up Oh My Zsh / Powerlevel10k, reverts your default shell to Bash, and optionally deletes `~/arch-shell`.

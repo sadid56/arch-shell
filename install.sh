@@ -4,6 +4,17 @@ set -euo pipefail
 
 REPO_URL="https://github.com/sadid56/arch-shell.git"
 
+# Read interactive input even when executed via curl ... | bash
+prompt_read() {
+  local __var="$1"
+  local __prompt="$2"
+  if [ -r /dev/tty ]; then
+    read -r -p "$__prompt" "$__var" </dev/tty || { echo; exit 1; }
+  else
+    read -r -p "$__prompt" "$__var" || { echo; exit 1; }
+  fi
+}
+
 # 1️⃣ Enforce Arch Linux only
 check_arch_linux() {
   local ID=""
@@ -29,12 +40,21 @@ check_arch_linux() {
 check_arch_linux
 
 # 2️⃣ Resolve DOTFILES_DIR
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "$SCRIPT_DIR/.zshrc" ] && [ -d "$SCRIPT_DIR/fish" ] && [ -d "$SCRIPT_DIR/kitty" ] && [ -f "$SCRIPT_DIR/starship.toml" ]; then
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+SCRIPT_DIR=""
+if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+fi
+
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/.zshrc" ] && [ -d "$SCRIPT_DIR/fish" ] && [ -d "$SCRIPT_DIR/kitty" ] && [ -f "$SCRIPT_DIR/starship.toml" ]; then
   DOTFILES_DIR="$SCRIPT_DIR"
   echo "Using local arch-shell directory: $DOTFILES_DIR"
 else
   DOTFILES_DIR="$HOME/arch-shell"
+  if ! command -v git >/dev/null 2>&1; then
+    echo "Installing git..."
+    sudo pacman -Syu --needed --noconfirm git
+  fi
   if [ ! -d "$DOTFILES_DIR" ]; then
     echo "Cloning arch-shell repo into $DOTFILES_DIR..."
     git clone "$REPO_URL" "$DOTFILES_DIR"
@@ -51,7 +71,7 @@ while true; do
   echo "Select which shell you want to set up:"
   echo "  1) Zsh  (Oh My Zsh + Powerlevel10k + plugins)"
   echo "  2) Fish (Starship prompt + FZF + custom functions & aliases)"
-  read -r -p "Enter your choice [1-2]: " shell_choice
+  prompt_read shell_choice "Enter your choice [1-2]: "
   case "$shell_choice" in
     1)
       SELECTED_SHELL="zsh"
@@ -72,7 +92,7 @@ echo "Selected shell: $SELECTED_SHELL"
 # Prompt whether to install optional syscheck health overview script
 INSTALL_SYSCHECK=false
 echo
-read -r -p "Do you want to install the syscheck script (Arch Linux health overview)? [y/N]: " syscheck_choice
+prompt_read syscheck_choice "Do you want to install the syscheck script (Arch Linux health overview)? [y/N]: "
 if [[ "$syscheck_choice" =~ ^[Yy]$ ]]; then
   INSTALL_SYSCHECK=true
 fi
@@ -80,7 +100,7 @@ fi
 # Prompt whether to install and set up tmux
 INSTALL_TMUX=false
 echo
-read -r -p "Do you want to install and set up tmux? [y/N]: " tmux_choice
+prompt_read tmux_choice "Do you want to install and set up tmux? [y/N]: "
 if [[ "$tmux_choice" =~ ^[Yy]$ ]]; then
   INSTALL_TMUX=true
 fi
