@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
 
-# Exit on error
-set -e
+set -euo pipefail
 
-# Check if the active/parent shell is Zsh
-PARENT_SHELL=$(ps -o comm= -p $PPID 2>/dev/null || echo "")
-if [[ "$PARENT_SHELL" == *"zsh"* ]] || [ -n "$ZSH_VERSION" ]; then
-  echo "⚠️ Warning: You are running this script from a Zsh session."
-  echo "Since this script uninstalls your Zsh and Oh My Zsh configurations,"
+# Check if the active/parent shell is Zsh or Fish
+PARENT_SHELL="$(ps -o comm= -p "$PPID" 2>/dev/null || echo "")"
+if [[ "$PARENT_SHELL" == *"zsh"* || "$PARENT_SHELL" == *"fish"* ]] || [ -n "${ZSH_VERSION:-}" ] || [ -n "${FISH_VERSION:-}" ]; then
+  echo "⚠️ Warning: You are running this script from a Zsh or Fish session."
+  echo "Since this script uninstalls your shell configurations,"
   echo "it is highly recommended to switch your active session to Bash first."
   echo
   echo "To switch to Bash, please run:"
   echo "  exec bash"
   echo
-  read -p "Would you like to exit now to switch to Bash? [Y/n]: " exit_for_bash
+  read -r -p "Would you like to exit now to switch to Bash? [Y/n]: " exit_for_bash
   if [[ ! "$exit_for_bash" =~ ^[Nn]$ ]]; then
     echo "Exiting. Please run 'exec bash' and then rerun the uninstaller."
     exit 0
@@ -21,12 +20,18 @@ if [[ "$PARENT_SHELL" == *"zsh"* ]] || [ -n "$ZSH_VERSION" ]; then
   echo
 fi
 
-# Define variables
-DOTFILES_DIR="$HOME/dotfiles"
-ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
+# Resolve DOTFILES_DIR
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/.zshrc" ] && [ -d "$SCRIPT_DIR/fish" ]; then
+  DOTFILES_DIR="$SCRIPT_DIR"
+else
+  DOTFILES_DIR="$HOME/arch-shell"
+fi
+
+ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
 
 echo "============================================="
-echo "  Dotfiles Configuration Uninstaller 🧹"
+echo "  arch-shell Uninstaller 🧹"
 echo "============================================="
 echo
 
@@ -34,6 +39,11 @@ echo
 restore_backup() {
   local target="$1"
   local backup="${target}.backup"
+
+  # Skip quietly if neither target nor backup exists
+  if [ ! -L "$target" ] && [ ! -e "$target" ] && [ ! -e "$backup" ]; then
+    return 0
+  fi
 
   if [ -L "$target" ]; then
     echo "-> Removing symlink: $target"
@@ -43,56 +53,83 @@ restore_backup() {
   fi
 
   if [ -e "$backup" ]; then
-    echo "-> Restoring backup: $backup -> $target"
-    mv "$backup" "$target"
+    if [ -e "$target" ]; then
+      echo "-> [Warning] $target already exists; keeping backup at $backup"
+    else
+      echo "-> Restoring backup: $backup -> $target"
+      mv "$backup" "$target"
+    fi
   else
     echo "-> No backup found for $target"
   fi
 }
 
-# 1. Restore configuration backups and remove symlinks
+# 1. Clean up optional syscheck helpers and restore configuration backups
 echo "1️⃣ Restoring original configuration files..."
+if [ -f "$HOME/.zsh_syscheck" ]; then
+  echo "-> Removing optional syscheck Zsh helper: $HOME/.zsh_syscheck"
+  rm -f "$HOME/.zsh_syscheck"
+fi
+if [ -L "$HOME/.config/fish" ] && [ -f "$HOME/.config/fish/functions/syscheck.fish" ]; then
+  echo "-> Removing optional syscheck Fish function: $HOME/.config/fish/functions/syscheck.fish"
+  rm -f "$HOME/.config/fish/functions/syscheck.fish"
+fi
 restore_backup "$HOME/.zshrc"
+restore_backup "$HOME/.config/fish"
+restore_backup "$HOME/.config/starship.toml"
 restore_backup "$HOME/.config/nvim"
 restore_backup "$HOME/.config/kitty"
 restore_backup "$HOME/.config/fastfetch"
-echo "Original configs restored successfully."
+restore_backup "$HOME/.config/cava"
+restore_backup "$HOME/.config/htop"
+restore_backup "$HOME/.config/tmux"
+echo "Configuration cleanup completed."
 echo
 
-# 2. Remove Oh My Zsh plugins and theme installed by install.sh, and P10k configuration/cache
-echo "2️⃣ Cleaning up Zsh custom plugins, theme, and Powerlevel10k files..."
+# 2. Remove Oh My Zsh plugins/theme and Powerlevel10k files if present
 PLUGINS_TO_REMOVE=(
   "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
   "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
   "$ZSH_CUSTOM/themes/powerlevel10k"
 )
 
+found_zsh_extras=false
 for path in "${PLUGINS_TO_REMOVE[@]}"; do
   if [ -d "$path" ]; then
-    echo "-> Removing: $path"
-    rm -rf "$path"
-  else
-    echo "-> Already removed or not found: $path"
+    found_zsh_extras=true
+    break
   fi
 done
-
-# Clean up Powerlevel10k configuration and cache files
-if [ -f "$HOME/.p10k.zsh" ]; then
-  echo "-> Removing Powerlevel10k configuration file: $HOME/.p10k.zsh"
-  rm -f "$HOME/.p10k.zsh"
+if [ -f "$HOME/.p10k.zsh" ] || ls "$HOME/.cache"/p10k* >/dev/null 2>&1; then
+  found_zsh_extras=true
 fi
 
-if ls "$HOME/.cache"/p10k* >/dev/null 2>&1; then
-  echo "-> Removing Powerlevel10k cache files..."
-  rm -rf "$HOME/.cache"/p10k*
-fi
+if [ "$found_zsh_extras" = true ]; then
+  echo "2️⃣ Cleaning up Zsh custom plugins, theme, and Powerlevel10k files..."
+  for path in "${PLUGINS_TO_REMOVE[@]}"; do
+    if [ -d "$path" ]; then
+      echo "-> Removing: $path"
+      rm -rf "$path"
+    fi
+  done
 
-echo "Custom plugins/theme and Powerlevel10k configuration cleaned up."
-echo
+  if [ -f "$HOME/.p10k.zsh" ]; then
+    echo "-> Removing Powerlevel10k configuration file: $HOME/.p10k.zsh"
+    rm -f "$HOME/.p10k.zsh"
+  fi
+
+  if ls "$HOME/.cache"/p10k* >/dev/null 2>&1; then
+    echo "-> Removing Powerlevel10k cache files..."
+    rm -rf "$HOME/.cache"/p10k*
+  fi
+
+  echo "Zsh custom plugins and Powerlevel10k configuration cleaned up."
+  echo
+fi
 
 # 3. Ask to completely remove Oh My Zsh if it exists
 if [ -d "$HOME/.oh-my-zsh" ]; then
-  read -p "❓ Would you like to completely remove Oh My Zsh? [y/N]: " rm_omz
+  read -r -p "❓ Would you like to completely remove Oh My Zsh? [y/N]: " rm_omz
   if [[ "$rm_omz" =~ ^[Yy]$ ]]; then
     if [ -f "$HOME/.oh-my-zsh/tools/uninstall.sh" ]; then
       echo "Running Oh My Zsh uninstaller..."
@@ -101,16 +138,15 @@ if [ -d "$HOME/.oh-my-zsh" ]; then
       echo "Removing ~/.oh-my-zsh..."
       rm -rf "$HOME/.oh-my-zsh"
     fi
-    # Clean up any residual zsh cache/compdump files
     rm -f "$HOME"/.zcompdump*
   fi
   echo
 fi
 
-# 4. Ask to revert default shell to bash
-CURRENT_SHELL="$(getent passwd "$USER" | cut -d: -f7)"
-if [[ "$CURRENT_SHELL" == *"zsh"* ]]; then
-  read -p "❓ Your default shell is currently set to Zsh. Revert to Bash? [y/N]: " revert_shell
+# 4. Ask to revert default shell to Bash if currently Zsh or Fish
+CURRENT_SHELL="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || echo "${SHELL:-}")"
+if [[ "$CURRENT_SHELL" == *"zsh"* || "$CURRENT_SHELL" == *"fish"* ]]; then
+  read -r -p "❓ Your default shell is currently $CURRENT_SHELL. Revert to Bash? [y/N]: " revert_shell
   if [[ "$revert_shell" =~ ^[Yy]$ ]]; then
     BASH_PATH="/bin/bash"
     if [ -f "/usr/bin/bash" ]; then
@@ -127,7 +163,7 @@ REAL_DOTFILES_DIR="$(cd "$DOTFILES_DIR" 2>/dev/null && pwd || true)"
 CURRENT_DIR="$(pwd)"
 
 if [ -d "$DOTFILES_DIR" ]; then
-  read -p "❓ Would you like to delete the cloned dotfiles repository at $DOTFILES_DIR? [y/N]: " rm_repo
+  read -r -p "❓ Would you like to delete the cloned arch-shell repository at $DOTFILES_DIR? [y/N]: " rm_repo
   if [[ "$rm_repo" =~ ^[Yy]$ ]]; then
     if [ "$CURRENT_DIR" = "$REAL_DOTFILES_DIR" ]; then
       echo "⚠️ You are currently running the uninstall script from inside $DOTFILES_DIR."
@@ -142,6 +178,6 @@ if [ -d "$DOTFILES_DIR" ]; then
 fi
 
 echo "============================================="
-echo "  Dotfiles uninstallation complete! 🎉"
+echo "  arch-shell uninstallation complete! 🎉"
 echo "  Please restart your terminal session."
 echo "============================================="
